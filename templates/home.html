@@ -1,0 +1,27 @@
+<!-- home.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Driver Drowsiness Detection - Home</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+</head>
+<body>
+  {% include 'navbar.html' %}
+
+  <!-- Background video (put bg.mp4 into static/) -->
+  <video autoplay muted loop class="bg-video">
+    <source src="{{ url_for('static', filename='bg.mp4') }}" type="video/mp4">
+  </video>
+
+  <div class="home-center">
+    <h1>Driver Drowsiness Detection Systems</h1>
+    <p class="home-quote">
+      “Alert driving saves lives — Stay awake, stay safe.”<br>
+      Our system monitors eye closure and yawning in real-time to warn drivers early and help prevent road accidents.
+    </p>
+    <button class="btn primary" onclick="window.location.href='{{ url_for('run_page') }}'">Start Monitoring</button>
+  </div>
+</body>
+</html>

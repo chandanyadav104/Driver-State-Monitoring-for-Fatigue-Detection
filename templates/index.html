@@ -1,0 +1,150 @@
+<!-- index.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>🚗 Driver Drowsiness Detection</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+</head>
+<body>
+  {% include 'navbar.html' %}
+
+  <div class="container" style="padding-top:70px;">
+    <header class="topbar">
+      <h1>🚗 Driver Drowsiness Detection</h1>
+      <div class="controls">
+        <button id="startBtn" class="btn primary">Start</button>
+        <button id="stopBtn" class="btn danger">Stop</button>
+        <label class="toggle">
+          <input id="soundToggle" type="checkbox" checked>
+          <span>Alarm</span>
+        </label>
+      </div>
+    </header>
+
+    <main class="main-grid">
+      <section class="video-panel">
+        <!-- MJPEG stream -->
+        <img id="videoStream" src="{{ url_for('video_feed') }}" alt="camera stream" width="640" height="480">
+        <div class="overlay-status">
+          <span id="status-text">Status: Normal</span>
+          <span id="counters">EAR: -- | MAR: --</span>
+        </div>
+      </section>
+
+      <section class="chart-panel">
+        <h2>EAR Trend</h2>
+        <canvas id="earChart"></canvas>
+
+        <h2 style="margin-top:18px;">MAR (Yawn) Trend</h2>
+        <canvas id="marChart"></canvas>
+
+        <div class="legend">
+          <div><span class="dot green"></span> Normal</div>
+          <div><span class="dot orange"></span> Drowsy</div>
+          <div><span class="dot red"></span> Sleeping / Yawning</div>
+        </div>
+      </section>
+    </main>
+
+    <audio id="alarm" src="{{ url_for('static', filename='alarm.mp3') }}" preload="auto"></audio>
+    <footer class="footer">
+      <small>Built with Flask, OpenCV &amp; MediaPipe</small>
+    </footer>
+  </div>
+
+  <script>
+    const statusText = document.getElementById("status-text");
+    const countersSpan = document.getElementById("counters");
+    const alarm = document.getElementById("alarm");
+    const soundToggle = document.getElementById("soundToggle");
+
+    // Start/Stop buttons
+    document.getElementById("startBtn").addEventListener("click", () => fetch('/start', {method: 'POST'}));
+    document.getElementById("stopBtn").addEventListener("click", () => fetch('/stop', {method: 'POST'}));
+
+    // Chart setup function
+    function createChart(canvasId, label, yMin=0, yMax=1) {
+      const ctx = document.getElementById(canvasId).getContext('2d');
+      const data = {
+        labels: [],
+        datasets: [{
+          label: label,
+          data: [],
+          borderColor: undefined,
+          fill: false,
+          tension: 0.1
+        }]
+      };
+      const chart = new Chart(ctx, {
+        type: 'line',
+        data,
+        options: {
+          responsive: true,
+          animation: false,
+          scales: {
+            x: { display: false },
+            y: { min: yMin, max: yMax }
+          }
+        }
+      });
+      return { chart, data };
+    }
+
+    const earChartObj = createChart('earChart', 'EAR', 0, 0.5);
+    const marChartObj = createChart('marChart', 'MAR', 0, 0.8);
+
+    function pushValue(chartObj, value, maxLen=80) {
+      chartObj.data.labels.push(Date.now());
+      chartObj.data.datasets[0].data.push(value);
+      if (chartObj.data.labels.length > maxLen) {
+        chartObj.data.labels.shift();
+        chartObj.data.datasets[0].data.shift();
+      }
+      chartObj.chart.update();
+    }
+
+    // Poll backend for status + real EAR/MAR values
+    async function fetchStatus() {
+      try {
+        const res = await fetch('/status');
+        if (!res.ok) throw new Error('status fetch failed');
+        const data = await res.json();
+
+        statusText.innerText = "Status: " + data.status;
+        countersSpan.innerText = `EAR: ${data.ear.toFixed(2)} | MAR: ${data.mar.toFixed(2)}`;
+
+        // handle alarm
+        if (data.status.includes("Sleeping") || data.status.includes("Yawn")) {
+          statusText.style.color = "red";
+          if (soundToggle.checked) {
+            try { alarm.play(); } catch(e){ /* user gesture may block autoplay */ }
+          }
+        } else if (data.status.includes("Drowsy")) {
+          statusText.style.color = "orange";
+          alarm.pause();
+          alarm.currentTime = 0;
+        } else {
+          statusText.style.color = "green";
+          alarm.pause();
+          alarm.currentTime = 0;
+        }
+
+        // update charts with real values
+        pushValue(earChartObj, data.ear);
+        pushValue(marChartObj, data.mar);
+      } catch (err) {
+        console.error("Status error:", err);
+      }
+    }
+
+    // poll every 600ms
+    setInterval(fetchStatus, 600);
+
+    // one initial call
+    fetchStatus();
+  </script>
+</body>
+</html>

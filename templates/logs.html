@@ -1,0 +1,93 @@
+<!-- logs.html -->
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Logs</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  {% include 'navbar.html' %}
+  <div style="padding-top:70px; padding-left:18px; padding-right:18px;">
+    <h2 style="text-align:center; margin-top:10px;">EAR & MAR Logs</h2>
+
+    {% if logs %}
+      {% for log in logs %}
+      <div class="log-card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h3>{{ log.name }}</h3>
+          <div>
+            <a class="btn primary" href="{{ log.path }}" download>⬇ Download</a>
+            <button class="btn danger" onclick="removeLog('{{ log.name }}')">🗑 Remove</button>
+          </div>
+        </div>
+
+        {% if log.preview and log.preview|length > 1 %}
+        <h4>Preview (last 20 rows)</h4>
+        <div style="overflow:auto; max-height:260px;">
+          <table style="width:100%;">
+            <tr>
+              {% for col in log.preview[0] %}
+                <th style="min-width:120px;">{{ col }}</th>
+              {% endfor %}
+            </tr>
+            {% for row in log.preview[1:] %}
+            <tr>
+              {% for col in row %}
+                <td style="text-align:center;">{{ col }}</td>
+              {% endfor %}
+            </tr>
+            {% endfor %}
+          </table>
+        </div>
+
+        <canvas id="chart_{{ loop.index }}" style="margin-top:14px; height:240px;"></canvas>
+        <script>
+          (function(){
+            const data = {{ log.chart|safe }};
+            new Chart(document.getElementById("chart_{{ loop.index }}"), {
+              type: "line",
+              data: {
+                labels: data.timestamps,
+                datasets: [
+                  { label: "EAR", data: data.ear, borderColor: "rgba(0,123,255,1)", fill: false, tension: 0.3 },
+                  { label: "MAR", data: data.mar, borderColor: "rgba(255,65,54,1)", fill: false, tension: 0.3 }
+                ]
+              },
+              options: {
+                responsive: true,
+                plugins: { legend: { position: "top" } },
+                scales: {
+                  x: { display: true },
+                  y: { min: 0, max: 1 }
+                }
+              }
+            });
+          })();
+        </script>
+        {% else %}
+          <p>No data available in this log.</p>
+        {% endif %}
+      </div>
+      {% endfor %}
+    {% else %}
+      <p style="text-align:center;">No logs available yet.</p>
+    {% endif %}
+  </div>
+
+<script>
+function removeLog(filename) {
+  if (!confirm("Delete this log file?")) return;
+  fetch(`/remove_log/${filename}`, { method: "POST" })
+    .then(res => res.json())
+    .then(data => {
+      if (data.success) {
+        alert("Log removed!");
+        location.reload();
+      } else alert("Error: " + data.error);
+    });
+}
+</script>
+</body>
+</html>

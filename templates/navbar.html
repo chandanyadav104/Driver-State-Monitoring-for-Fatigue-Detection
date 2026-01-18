@@ -1,0 +1,30 @@
+<!-- navbar.html -->
+<nav class="app-nav">
+  <a href="{{ url_for('home') }}" class="{% if active_page == 'home' %}active{% endif %}">HOME</a>
+  <a href="{{ url_for('timeline') }}" class="{% if active_page == 'timeline' %}active{% endif %}">TIMELINE</a>
+  <a href="{{ url_for('run_page') }}" class="{% if active_page == 'run' %}active{% endif %}">RUN</a>
+  <a href="{{ url_for('logs') }}" class="{% if active_page == 'logs' %}active{% endif %}">LOGS</a>
+</nav>
+
+<style>
+.app-nav {
+  position: fixed;
+  top: 0;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  background: rgba(0,0,0,0.6);
+  padding: 12px 0;
+  z-index: 999;
+}
+.app-nav a {
+  color: #fff;
+  text-decoration: none;
+  margin: 0 18px;
+  font-weight: 700;
+  font-size: 0.95rem;
+  transition: color 0.2s;
+}
+.app-nav a:hover { color: #00bfff; }
+.app-nav a.active { color: #00bfff; border-bottom: 2px solid #00bfff; padding-bottom: 4px; }
+</style>
